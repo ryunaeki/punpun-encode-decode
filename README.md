@@ -4,6 +4,12 @@ Cloudflare Pages 向けの TypeScript + React + Vite アプリです。
 
 入力文字列は URL エンコード、URL デコード、文字数チェックのすべてでサーバーへ送信されず、ブラウザ内だけで処理されます。URL エンコード/デコードの前回入力値は indexedDB に保存されます。
 
+## 記事
+
+Codex でシングルページアプリケーションを開発し、GitHub コミットから Cloudflare Pages デプロイまで進める流れをまとめています。
+
+- [Codexでシングルページアプリケーションを開発する](docs/node-encode-decode-tool-article.md)
+
 ## ローカル実行
 
 ```powershell
