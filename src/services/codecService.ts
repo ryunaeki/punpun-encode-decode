@@ -10,9 +10,16 @@ const encodingMap: Record<CharacterEncoding, LibraryEncoding> = {
   'EUC-JP': 'EUCJP',
 };
 
+const utf8Encoder = new globalThis.TextEncoder();
+const utf8Decoder = new globalThis.TextDecoder('utf-8', { fatal: true });
+
 const hexByte = (value: number): string => `%${value.toString(16).toUpperCase().padStart(2, '0')}`;
 
 const toBytes = (input: string, encoding: CharacterEncoding): number[] => {
+  if (encoding === 'UTF-8') {
+    return Array.from(utf8Encoder.encode(input));
+  }
+
   const unicodeCodes = Encoding.stringToCode(input);
   return Encoding.convert(unicodeCodes, {
     from: 'UNICODE',
@@ -22,6 +29,16 @@ const toBytes = (input: string, encoding: CharacterEncoding): number[] => {
 };
 
 const fromBytes = (bytes: number[], encoding: CharacterEncoding): string => {
+  if (encoding === 'UTF-8') {
+    try {
+      return utf8Decoder.decode(new Uint8Array(bytes));
+    } catch (error: unknown) {
+      throw new Error('UTF-8として正しくデコードできません。入力された%表記を確認してください。', {
+        cause: error,
+      });
+    }
+  }
+
   const unicodeCodes = Encoding.convert(bytes, {
     from: encodingMap[encoding],
     to: 'UNICODE',
@@ -40,9 +57,12 @@ const isUnreservedByte = (byte: number): boolean =>
   byte === 0x5f ||
   byte === 0x7e;
 
+const shouldKeepByteAsCharacter = (byte: number, encoding: CharacterEncoding): boolean =>
+  encoding !== 'UTF-16' && isUnreservedByte(byte);
+
 export const encodeUrl = (input: string, encoding: CharacterEncoding): string =>
   toBytes(input, encoding)
-    .map((byte) => (isUnreservedByte(byte) ? String.fromCharCode(byte) : hexByte(byte)))
+    .map((byte) => (shouldKeepByteAsCharacter(byte, encoding) ? String.fromCharCode(byte) : hexByte(byte)))
     .join('');
 
 export const decodeUrl = (input: string, encoding: CharacterEncoding): string => {
